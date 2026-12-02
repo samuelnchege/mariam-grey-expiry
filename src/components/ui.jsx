@@ -34,21 +34,26 @@ export function StatusBadge({ status, label }) {
 
 export function Modal({ title, onClose, children, wide = false, footer }) {
   const ref = useRef(null);
+  // Keep the latest onClose in a ref so the effect below runs ONCE (on open). Parents re-render every
+  // second (the header clock), which used to re-run the effect and steal focus from the text box.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && closeRef.current();
     document.addEventListener('keydown', onKey);
-    const first = ref.current && ref.current.querySelector('input,select,button');
+    const root = ref.current;
+    const first = root && (root.querySelector('[data-modal-body] input, [data-modal-body] select, [data-modal-body] button') || root.querySelector('button'));
     if (first) first.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div ref={ref} className={`flex max-h-[90vh] w-full flex-col rounded-lg bg-white shadow-xl ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Close"><X size={18} /></button>
+          <button onClick={() => closeRef.current()} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Close"><X size={18} /></button>
         </div>
-        <div className="overflow-auto px-5 py-4">{children}</div>
+        <div data-modal-body className="overflow-auto px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</div>}
       </div>
     </div>

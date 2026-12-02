@@ -99,7 +99,7 @@ test('Excel export has only the filtered rows (needs exceljs)', { skip: !has('ex
   const ExcelJS = require('exceljs'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f);
   const ws = wb.worksheets[0]; const vals = []; ws.eachRow((r) => vals.push(r.values.slice(1)));
   assert.equal(vals[0][0], 'Mariam Grey Pharmacy');
-  assert.ok(vals.some((v) => v[1] === 'Reporting period:' && v[2] === 'November 2026'));
+  assert.ok(vals.some((v) => v[0] === 'Reporting period:' && v[1] === 'November 2026'));
   const data = vals.filter((v) => /^\d+$/.test(String(v[0])));
   assert.equal(data.length, 3); assert.equal(data[0][4], '05/11/2026');
 });
