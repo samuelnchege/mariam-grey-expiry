@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { ipcMain, dialog, shell, app } = require('electron');
@@ -98,7 +99,7 @@ function registerIpc({ session, getWindow, isTrustedUrl }) {
     const c = ctx(); const q = expiryArgs(a);
     const rows = B.queryExpiry(c.db, q, c.today, c.th);
     if (rows.length === 0) throw new AppError('NOTHING_TO_EXPORT', 'There are no batches in the current results to export.');
-    const report = R.buildReport(rows, { pharmacyName: c.settings.pharmacyName, filter: q.filter, today: c.today });
+    const report = R.buildReport(rows, { pharmacyName: c.settings.pharmacyName, filter: q.filter, today: c.today, reportBranding: c.settings.reportBranding, logo: S.getLogo(c.db) });
     const slug = q.filter.kind === 'month' ? `${q.filter.year}-${String(q.filter.month).padStart(2, '0')}` : `${q.filter.kind}_${c.today}`;
     const ext = kind === 'pdf' ? 'pdf' : 'xlsx';
     const r = await dialog.showSaveDialog(getWindow(), { title: kind === 'pdf' ? 'Save PDF report' : 'Save Excel report', defaultPath: path.join(app.getPath('documents'), `MariamGrey_Expiry_Report_${slug}.${ext}`), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
@@ -133,12 +134,20 @@ function registerIpc({ session, getWindow, isTrustedUrl }) {
   // ---- settings ----
   handle('settings.get', () => {
     const c = ctx();
-    return { settings: c.settings, time: session.status(), database: session.databaseInfo(),
+    return { settings: c.settings, logoDataUrl: S.logoDataUrl(c.db), time: session.status(), database: session.databaseInfo(),
       policy: 'Expired batches are permanently deleted automatically one calendar month after their expiry date, only when the application has verified the current date and time from the internet. If time cannot be trusted, nothing is deleted.' };
   });
+  handle('settings.pickLogo', async () => {
+    const r = await dialog.showOpenDialog(getWindow(), { title: 'Choose your logo', properties: ['openFile'], filters: [{ name: 'Images (PNG or JPG)', extensions: ['png', 'jpg', 'jpeg'] }] });
+    if (r.canceled || !r.filePaths[0]) return { canceled: true };
+    if (fs.statSync(r.filePaths[0]).size > S.MAX_LOGO_BYTES) throw new AppError('IMAGE_TOO_LARGE', 'That image is larger than 2 MB. Please choose a smaller file.');
+    S.setLogo(session.db, fs.readFileSync(r.filePaths[0]));
+    return { logoDataUrl: S.logoDataUrl(session.db) };
+  });
+  handle('settings.clearLogo', () => { S.clearLogo(session.db); return { settings: S.getSettings(session.db) }; });
   handle('settings.save', (a) => {
     if (!isObj(a)) throw bad();
-    return S.saveSettings(session.db, { criticalDays: a.criticalDays, approachingMonths: a.approachingMonths, monitorMonths: a.monitorMonths, pharmacyName: a.pharmacyName });
+    return S.saveSettings(session.db, { criticalDays: a.criticalDays, approachingMonths: a.approachingMonths, monitorMonths: a.monitorMonths, pharmacyName: a.pharmacyName, reportBranding: a.reportBranding });
   });
 }
 module.exports = { registerIpc, expiryArgs };

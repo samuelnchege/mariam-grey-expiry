@@ -8,11 +8,12 @@ import Products from './pages/Products.jsx';
 import Expiry from './pages/Expiry.jsx';
 import Backup from './pages/Backup.jsx';
 import Settings from './pages/Settings.jsx';
+import logo from './assets/logo.png';
 
 function StartupScreen({ phase, failure, onRetry }) {
   return (
     <div className="flex h-full flex-col items-center justify-center bg-white px-8 text-center">
-      <span className="mb-5 rounded-xl bg-brand-600 p-3 text-white"><Cross size={30} strokeWidth={3} aria-hidden="true" /></span>
+      <img src={logo} alt="" className="mb-5 h-24 w-auto"/>
       <h1 className="text-2xl font-semibold text-slate-900">Mariam Grey Expiry Dashboard</h1>
       {phase === 'failed' ? (
         <div className="mt-8 max-w-lg" role="alert">

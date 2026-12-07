@@ -19,6 +19,7 @@ const isTrustedUrl = (url) => !!url && (DEV ? url.startsWith(DEV_URL) : url.star
 
 function createWindow() {
   win = new BrowserWindow({
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     width: 1320, height: 840, minWidth: 1024, minHeight: 680, backgroundColor: '#ffffff', title: 'Mariam Grey Expiry Dashboard',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, devTools: DEV }
   });

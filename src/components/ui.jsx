@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { X, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Loader2, AlertCircle, CheckCircle2, Calendar } from 'lucide-react';
 
 const BTN = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-300',
@@ -73,13 +73,33 @@ export function Field({ label, error, hint, children }) {
 export const inputCls = (err) => `w-full rounded-md border px-3 py-2 text-sm focus:border-brand-600 ${err ? 'border-red-400 bg-red-50' : 'border-slate-300 bg-white'}`;
 export function TextInput({ error, ...p }) { return <input {...p} className={inputCls(error)} />; }
 
-/** DD/MM/YYYY text input that inserts the slashes while typing. */
+/** DD/MM/YYYY text input (type the date) with a calendar button at the right end (pick the date). */
 export function DateInput({ value, onChange, error }) {
+  const nativeRef = useRef(null);
   const mask = (raw) => {
     const d = raw.replace(/\D/g, '').slice(0, 8);
     return d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
   };
-  return <input value={value} inputMode="numeric" placeholder="DD/MM/YYYY" maxLength={10} className={inputCls(error)} onChange={(e) => onChange(mask(e.target.value))} />;
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value || '');
+  const iso = m ? `${m[3]}-${m[2]}-${m[1]}` : '';           // what the calendar should highlight
+  const open = () => {
+    const el = nativeRef.current;
+    if (!el) return;
+    try { el.showPicker(); } catch { el.focus(); el.click(); }
+  };
+  return (
+    <div className="relative">
+      <input value={value} inputMode="numeric" placeholder="DD/MM/YYYY" maxLength={10} className={`${inputCls(error)} pr-11`} onChange={(e) => onChange(mask(e.target.value))} />
+      <button type="button" onClick={open} aria-label="Pick the date from a calendar" title="Pick from calendar"
+        className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700">
+        <Calendar size={18} aria-hidden="true" />
+      </button>
+      {/* Hidden native date control: supplies the calendar pop-up; its value is always YYYY-MM-DD */}
+      <input ref={nativeRef} type="date" tabIndex={-1} aria-hidden="true" min="1900-01-01" max="2200-12-31" value={iso}
+        onChange={(e) => { const v = e.target.value; if (v) onChange(`${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`); }}
+        className="pointer-events-none absolute right-0 top-full h-0 w-0 opacity-0" />
+    </div>
+  );
 }
 
 export const Spinner = ({ label = 'Loading…' }) => (

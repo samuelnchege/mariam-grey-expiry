@@ -1,6 +1,7 @@
 import React from 'react';
 import { LayoutDashboard, Pill, CalendarDays, FileText, DatabaseBackup, Settings as Cog, Cross, ShieldCheck, ShieldAlert, WifiOff } from 'lucide-react';
 import { fmtLagos } from '../api.js';
+import logo from '../assets/logo.png';
 
 export const NAV = [
   ['dashboard', 'Dashboard', LayoutDashboard],
@@ -23,9 +24,8 @@ export function Shell({ page, onNav, nowMs, status, children }) {
   return (
     <div className="flex h-full">
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <span className="rounded-md bg-brand-600 p-1.5 text-white"><Cross size={18} strokeWidth={3} aria-hidden="true" /></span>
-          <div className="leading-tight"><div className="font-semibold text-slate-900">Mariam Grey</div><div className="text-xs text-slate-500">Pharmacy</div></div>
+        <div className="px-5 py-5">
+          <img src={logo} alt="Mariam Grey Pharmacy" className="h-12 w-auto"/>
         </div>
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
           {NAV.map(([key, label, Icon]) => (

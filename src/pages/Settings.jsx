@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Lock } from 'lucide-react';
+import { RefreshCw, Lock, Upload, Trash2 } from 'lucide-react';
 import { useQuery, call, fmtLagos, fmtBytes } from '../api.js';
 import { Button, Card, Spinner, ErrorBanner, SuccessBanner, Field, TextInput } from '../components/ui.jsx';
 
@@ -15,7 +15,8 @@ const Row = ({ k, children }) => <div className="flex justify-between gap-4 bord
 export default function Settings({ dataVersion, onChanged, onStatus }) {
   const { data, error, reload } = useQuery('settings.get', {}, [dataVersion]);
   const [f, setF] = useState(null); const [err, setErr] = useState(null); const [msg, setMsg] = useState(null); const [tmsg, setTmsg] = useState(null); const [busy, setBusy] = useState(false);
-  useEffect(() => { if (data && !f) setF({ ...data.settings }); }, [data, f]);
+  const [logo, setLogo] = useState(null);
+  useEffect(() => { if (data && !f) { setF({ ...data.settings }); setLogo(data.logoDataUrl || null); } }, [data, f]);
   if (!data || !f) return error ? <ErrorBanner error={error} /> : <Spinner />;
   const { time, database } = data;
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -23,10 +24,21 @@ export default function Settings({ dataVersion, onChanged, onStatus }) {
   const save = async () => {
     setErr(null); setMsg(null);
     try {
-      await call('settings.save', { criticalDays: num(f.criticalDays), approachingMonths: num(f.approachingMonths), monitorMonths: num(f.monitorMonths), pharmacyName: f.pharmacyName });
+      await call('settings.save', { criticalDays: num(f.criticalDays), approachingMonths: num(f.approachingMonths), monitorMonths: num(f.monitorMonths), pharmacyName: f.pharmacyName, reportBranding: logo ? f.reportBranding : 'name' });
       setMsg('Settings saved. Expiry statuses have been updated.'); onChanged(); reload();
     } catch (e) { setErr(e); }
   };
+  const pickLogo = async () => {
+    setErr(null); setMsg(null);
+    try { const r = await call('settings.pickLogo'); if (!r.canceled) { setLogo(r.logoDataUrl); setMsg('Logo uploaded. Choose how it should appear below, then click Save settings.'); } }
+    catch (e) { setErr(e); }
+  };
+  const removeLogo = async () => {
+    setErr(null); setMsg(null);
+    try { await call('settings.clearLogo'); setLogo(null); setF((s) => ({ ...s, reportBranding: 'name' })); setMsg('Logo removed. Reports will show the name only.'); }
+    catch (e) { setErr(e); }
+  };
+  const branding = logo ? f.reportBranding : 'name';
   const verify = async () => {
     setBusy(true); setTmsg(null);
     try { const r = await call('time.reverify'); onStatus(r.status); setTmsg(r.ok ? 'Date and time verified with the internet.' : 'Could not reach the time service. The application keeps working with its trusted clock; automatic deletion stays paused until verification succeeds.'); reload(); }
@@ -43,6 +55,28 @@ export default function Settings({ dataVersion, onChanged, onStatus }) {
         <Field label="Approaching Expiry: up to this many months" error={fe('approachingMonths')}><TextInput inputMode="numeric" value={f.approachingMonths} onChange={set('approachingMonths')} error={!!fe('approachingMonths')} /></Field>
         <Field label="Monitor: up to this many months (longer is Good)" error={fe('monitorMonths')}><TextInput inputMode="numeric" value={f.monitorMonths} onChange={set('monitorMonths')} error={!!fe('monitorMonths')} /></Field>
         <Field label="Pharmacy name on reports" error={fe('pharmacyName')}><TextInput value={f.pharmacyName} onChange={set('pharmacyName')} error={!!fe('pharmacyName')} /></Field>
+        <div className="mb-4 rounded-md border border-slate-200 p-3.5">
+          <div className="mb-2 text-sm font-medium text-slate-700">Report heading (PDF and Excel)</div>
+          <div className="mb-3 flex items-center gap-3">
+            {logo
+              ? <img src={logo} alt="Report logo preview" className="max-h-16 max-w-[200px] rounded border border-slate-200 bg-white object-contain p-1" />
+              : <div className="flex h-16 w-32 items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400">No logo yet</div>}
+            <div className="flex flex-col items-start gap-1.5">
+              <Button variant="secondary" icon={Upload} onClick={pickLogo}>{logo ? 'Replace logo\u2026' : 'Upload logo\u2026'}</Button>
+              {logo && <Button variant="ghost" icon={Trash2} onClick={removeLogo} className="!text-red-700 hover:!bg-red-50">Remove logo</Button>}
+            </div>
+          </div>
+          <p className="mb-2 text-xs text-slate-500">PNG or JPG, up to 2 MB. A wide logo on a transparent or white background looks best.</p>
+          <fieldset>
+            <legend className="mb-1 text-sm text-slate-700">Show on reports</legend>
+            {[['name', 'Name only'], ['logo', 'Logo only'], ['both', 'Name and logo']].map(([k, label]) => (
+              <label key={k} className={`mr-4 inline-flex items-center gap-1.5 text-sm ${k !== 'name' && !logo ? 'text-slate-400' : ''}`}>
+                <input type="radio" name="branding" checked={branding === k} disabled={k !== 'name' && !logo} onChange={() => setF((s) => ({ ...s, reportBranding: k }))} />{label}
+              </label>
+            ))}
+            {fe('reportBranding') && <span className="mt-1 block text-xs text-red-700">{fe('reportBranding')}</span>}
+          </fieldset>
+        </div>
         <Button onClick={save}>Save settings</Button>
       </Card>
       <div className="space-y-5">

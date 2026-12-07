@@ -16,6 +16,6 @@ const csp = {
 export default defineConfig({
   base: './',
   plugins: [react(), csp],
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 1048576 },
   server: { port: 5173, strictPort: true }
 });

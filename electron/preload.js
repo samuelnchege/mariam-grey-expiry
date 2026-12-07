@@ -9,7 +9,7 @@ const CHANNELS = new Set([
   'expiry.query', 'import.open', 'import.preview', 'import.commit',
   'report.exportPdf', 'report.exportExcel',
   'backup.create', 'backup.pickRestore', 'backup.restore',
-  'settings.get', 'settings.save'
+  'settings.get', 'settings.save', 'settings.pickLogo', 'settings.clearLogo'
 ]);
 contextBridge.exposeInMainWorld('api', {
   call: (channel, args) => {
