@@ -68,3 +68,9 @@ Tested automatically: dates/expiry/retention rules, product & batch rules, filte
 import classification (CSV), report content, backup/restore, trusted-time logic and session behaviour (startup, offline, sleep, clock change, restore).
 Needs `npm install` to run: `.xlsx` import, Excel export and PDF export tests.
 **Not tested yet (needs a real Windows machine):** the Electron window itself, the React screens, the real internet time check, `npm run dist` installer, installing on a second PC.
+
+## 9. If the installed app says "Cannot find module ..." (works in `npm run dev` but not when installed)
+`npm run dist` repairs this by itself: after packing, `scripts/after-pack.js` copies any library the builder left out into the app,
+and a final check prints **OK** or **PROBLEM**. If you ever see PROBLEM, do not use that installer (see the message printed).
+You can run the check alone with `npm run verify:pack`. To see the real error of an installed build, start it from PowerShell:
+`& ".\release\win-unpacked\Mariam Grey Expiry Dashboard.exe"` (messages appear in that window).

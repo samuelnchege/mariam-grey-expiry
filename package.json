@@ -11,8 +11,9 @@
     "build:ui": "vite build",
     "start": "npm run build:ui && electron .",
     "test": "node --test",
-    "dist": "npm run build:ui && electron-builder --win nsis",
-    "postinstall": "electron-builder install-app-deps"
+    "dist": "npm run build:ui && electron-builder --win nsis && node scripts/verify-packaged.js",
+    "postinstall": "electron-builder install-app-deps",
+    "verify:pack": "node scripts/verify-packaged.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
@@ -37,9 +38,23 @@
   "build": {
     "appId": "com.mariamgrey.expirydashboard",
     "productName": "Mariam Grey Expiry Dashboard",
-    "files": ["electron/**/*", "dist/**/*", "package.json"],
-    "directories": { "output": "release" },
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "asar": false,
+    "afterPack": "./scripts/after-pack.js"
   }
 }
